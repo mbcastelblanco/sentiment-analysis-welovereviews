@@ -1,3 +1,75 @@
+# 🧠 Análisis de Sentimiento en Reseñas de Clientes — WeLoveReviews
+
+Proyecto de ingeniería de IA (4Geeks Academy): integrar un modelo preentrenado de Hugging Face para comprobar si el **sentimiento escrito** de 500 reseñas de un café (Harbor House Café) coincide con su **puntuación media de 4.5★**.
+
+> 📓 El análisis completo, con todas las salidas, está en [`src/explore.ipynb`](src/explore.ipynb). El notebook es el documento de comunicación del proyecto.
+
+## 🎯 Resultado en una frase
+
+**Sí, el texto respalda el 4.5.** La pequeña diferencia viene de un error del modelo, no de los clientes. El hallazgo que merece la pena contarle al negocio es que **el 14 % de las reseñas de 4–5★ se quejan del servicio**.
+
+| Banda | Según estrellas | Según el texto (modelo) | Modelo corregido* |
+|---|---|---|---|
+| Positivo | 86.4 % | 82.4 % | 85.6 % |
+| Neutral | 7.6 % | 8.2 % | 8.2 % |
+| Negativo | 6.0 % | 9.4 % | 6.2 % |
+| **Media** | **4.50 ★** | **4.40 ★** | — |
+
+\* Reclasificando los 16 falsos negativos, que una lectura humana identifica como positivos.
+
+![Desglose de sentimiento vs 4.5](docs/evidencias/05_desglose_vs_4_5.png)
+
+## 🔍 Hallazgo principal: los falsos negativos
+
+- **16 de 432** reseñas de 4–5★ fueron clasificadas como negativas (1–2★).
+- La hipótesis inicial (las reseñas mixtas, del tipo *"queja… but the food made up for it"*) quedó **refutada**: solo 2 de los 16 lo son.
+- El patrón real es de **vocabulario**: 12 de los 16 contienen *"Every dish was bursting with flavor"*. En reseñas de productos, *"bursting"* significa que algo revienta. Los otros 4 contienen *"accommodate my allergy"*.
+- **Verificado con un experimento**: la frase sola recibe 1★, y al quitarla, **12 de 12** falsos negativos pasan a 4–5★.
+- En los errores el modelo duda: su confianza media es de 0.38, frente a 0.74 cuando acierta.
+
+## 🛠️ Pasos realizados
+
+1. **Preparación del entorno**: fork del template de 4Geeks en una cuenta personal, Codespace en Python 3.13 y rama `feature/sentiment-analysis`.
+2. **Datos**: `reviews.csv` (500 reseñas) en `data/raw/`. Sin nulos ni IDs duplicados.
+3. **EDA**: distribución de ratings, longitud de los textos, detección de 90 reseñas mixtas e incoherencias en el propio rating humano.
+4. **Limpieza mínima justificada**: solo `strip()`. No se eliminan duplicados ni stopwords (*"but"* es una señal de contraste).
+5. **Modelo**: [`nlptown/bert-base-multilingual-uncased-sentiment`](https://huggingface.co/nlptown/bert-base-multilingual-uncased-sentiment), cargado **una sola vez** con `pipeline()` y **fijado** al commit `8f6f4e3a8f70be4b65d3a4a8762b6d781cda240d`. Los pesos no se suben al repo.
+6. **Inferencia** de las 500 reseñas por lotes y mapeo a bandas (1–2★ Negativo · 3★ Neutral · 4–5★ Positivo).
+7. **Comparación con el 4.5**: distribución, medias y matriz rating humano vs predicción.
+8. **Falsos negativos**: identificación, frases compartidas, confianza del modelo y experimento de verificación.
+9. **Revisión manual** de 18 reseñas, en una muestra estratificada: 12 correctas, 4 falsos negativos y 2 discutibles.
+10. **Conclusiones** en lenguaje claro para la account manager.
+11. **Producción**: `src/app.py` reproduce la inferencia y genera `data/processed/reviews_with_sentiment.csv`.
+12. **Dependencias fijadas** con `==` en `requirements.txt` (torch CPU, transformers e ipykernel incluidos).
+
+## ▶️ Cómo reproducirlo
+
+```bash
+pip install -r requirements.txt
+python src/app.py
+```
+
+Después, abre `src/explore.ipynb` y ejecuta todas las celdas.
+
+## 📸 Evidencias del proceso
+
+| # | Evidencia | Qué demuestra |
+|---|---|---|
+| 00 | [Fork del repositorio](docs/evidencias/00_fork_repositorio.png) | Fork público en cuenta personal |
+| 01 | [Dataset cargado](docs/evidencias/01_dataset_cargado.png) | 500 reseñas, Python 3.13 y rama de trabajo |
+| 02 | [Revisión del modelo fijada](docs/evidencias/02_modelo_revision_fijada.png) | Commit del modelo comprobado en Hugging Face |
+| 03 | [Dependencias fijadas](docs/evidencias/03_requirements_fijados.png) | `requirements.txt` con versiones exactas |
+| 04 | [Ruta de producción](docs/evidencias/04_app_produccion.png) | `app.py` genera el CSV enriquecido |
+| 05 | [Desglose vs 4.5](docs/evidencias/05_desglose_vs_4_5.png) | Distribución de sentimiento comparada |
+| 06 | [Matriz de confusión](docs/evidencias/06_matriz_confusion.png) | Dónde discrepan modelo y rating |
+| 07 | [Falsos negativos](docs/evidencias/07_falsos_negativos.png) | Los 16 casos identificados |
+
+---
+
+> 📦 **A continuación se conserva, sin cambios, el contenido original de la plantilla de 4Geeks Academy.**
+
+---
+
 # Plantilla de Proyecto de Ciencia de Datos
 
 Esta plantilla está diseñada para impulsar proyectos de ciencia de datos proporcionando una configuración básica para conexiones de base de datos, procesamiento de datos, y desarrollo de modelos de aprendizaje automático. Incluye una organización estructurada de carpetas para tus conjuntos de datos y un conjunto de paquetes de Python predefinidos necesarios para la mayoría de las tareas de ciencia de datos.
